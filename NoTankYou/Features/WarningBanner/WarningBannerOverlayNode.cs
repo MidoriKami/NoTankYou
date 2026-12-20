@@ -6,7 +6,6 @@ using KamiToolKit.Core.Primitives;
 using KamiToolKit.Services.Timelines;
 using KamiToolKit.UI.Overlays.UiOverlay;
 using KamiToolKit.UI.Nodes.Layout;
-using NoTankYou.Classes;
 using NoTankYou.Enums;
 
 namespace NoTankYou.Features.WarningBanner;
@@ -14,21 +13,30 @@ namespace NoTankYou.Features.WarningBanner;
 public unsafe class WarningBannerOverlayNode : OverlayNode {
     public override OverlayLayer OverlayLayer => OverlayLayer.Background;
 
-    private readonly ListNode<WarningInfo, WarningBannerListItemNode> bannerListNode;
+    private readonly VerticalListNode bannerListNode;
+    private readonly WarningBannerListItemNode[] bannerNodes;
+    private Vector2 lastBannerListSize;
+    private bool hasInitializedPosition;
 
     public required WarningBannerConfig Config { get; init; }
 
     public WarningBannerOverlayNode() {
-        bannerListNode = new ListNode<WarningInfo, WarningBannerListItemNode> {
+        bannerListNode = new VerticalListNode {
             ItemSpacing = 8.0f,
-            Options = [],
-            ScrollBarNode = {
-                IsVisible = false,
-            },
-            ShowPlaceholderString = false,
+            FitContents = true,
+            StretchWidth = true,
         };
         bannerListNode.AttachNode(this);
         bannerListNode.RemoveNodeFlags(NodeFlags.HasCollision);
+
+        bannerNodes = [
+            .. Enumerable.Range(0, 8)
+                .Select(_ => new WarningBannerListItemNode {
+                    Height = WarningBannerListItemNode.ItemHeight,
+                    IsVisible = false,
+                }),
+        ];
+        bannerListNode.AddNode(bannerNodes);
 
         bannerListNode.AddTimeline(new TimelineBuilder()
             .BeginFrameSet(1, 60)
@@ -39,48 +47,65 @@ public unsafe class WarningBannerOverlayNode : OverlayNode {
             .EndFrameSet()
             .Build());
 
-        OnEditComplete += UpdateSizePosition;
-    }
-
-    protected override void OnSizeChanged() {
-        base.OnSizeChanged();
-
-        bannerListNode.Size = Size;
+        bannerListNode.OnEditComplete += UpdatePosition;
     }
 
     protected override void OnUpdate() {
         if (System.ModuleManager.IsUnloading) return;
 
-        EnableMoving = Config.EnableMoving;
-        EnableResizing = Config.EnableResizing;
+        if (!hasInitializedPosition) {
+            bannerListNode.Position = Config.Position;
+            hasInitializedPosition = true;
+        }
 
-        Scale = new Vector2(Config.Scale, Config.Scale);
+        bannerListNode.Width = Config.Width;
+        bannerListNode.Scale = new Vector2(Config.Scale, Config.Scale);
 
-        var filteredWarning = System.WarningController.ActiveWarnings
+        var filteredWarnings = System.WarningController.ActiveWarnings
             .Where(warning => !Config.DisabledModules.Contains(warning.SourceModule))
             .Where(warning => !Config.SoloMode || warning.SourceCharacter->ObjectIndex is 0)
             .ToList();
 
-        switch (Config.DisplayMode) {
-            case BannerDisplayMode.TopPriority when filteredWarning.Count is not 0:
-                bannerListNode.Options = [filteredWarning.First()];
-                break;
+        var warningsByPlayer = filteredWarnings
+            .GroupBy(warning => warning.SourceCharacter->ObjectIndex)
+            .Select(playerWarnings => playerWarnings.OrderByDescending(warning => warning.Priority).First())
+            .OrderByDescending(warning => warning.Priority)
+            .ToList();
 
-            case BannerDisplayMode.TopPriority when filteredWarning.Count is 0:
-                bannerListNode.Options = [];
-                break;
+        var warningsToDisplay = Config.DisplayMode switch {
+            BannerDisplayMode.TopPriority => warningsByPlayer.Take(1).ToArray(),
+            BannerDisplayMode.List when System.WarningController.SampleModeEnabled => filteredWarnings.Take(8).ToArray(),
+            BannerDisplayMode.List => warningsByPlayer.Take(8).ToArray(),
+            _ => [],
+        };
 
-            case BannerDisplayMode.List:
-                bannerListNode.Options = filteredWarning;
-                break;
+        for (var index = 0; index < bannerNodes.Length; index++) {
+            var warning = index < warningsToDisplay.Length ? warningsToDisplay[index] : null;
+            bannerNodes[index].ItemData = warning;
+            if (warning is not null) {
+                bannerNodes[index].Refresh();
+            }
         }
 
+        bannerListNode.UpdateLayout();
+        UpdateMovingBounds();
         bannerListNode.Timeline?.PlayAnimation(Config.EnableAnimation ? 1 : 2);
     }
 
-    private void UpdateSizePosition(NodeBase nodeBase) {
-        Config.Position = Position;
-        Config.Size = Size;
+    private void UpdateMovingBounds() {
+        if (bannerListNode.Size != lastBannerListSize && bannerListNode.EnableMoving) {
+            bannerListNode.EnableMoving = false;
+        }
+
+        lastBannerListSize = bannerListNode.Size;
+
+        if (bannerListNode.EnableMoving != Config.EnableMoving) {
+            bannerListNode.EnableMoving = Config.EnableMoving;
+        }
+    }
+
+    private void UpdatePosition(NodeBase nodeBase) {
+        Config.Position = bannerListNode.Position;
         Config.MarkDirty();
     }
 }

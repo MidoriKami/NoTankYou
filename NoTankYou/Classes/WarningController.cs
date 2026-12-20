@@ -26,19 +26,18 @@ public unsafe class WarningController {
     }
 
     private static List<WarningInfo> GetSampleWarnings() {
-        List<WarningInfo> warnings = [];
-
-        warnings.AddRange(Enumerable.Range(0, 16)
-            .Select(index => new WarningInfo {
-                Message = $"NoTankYou Sample ({index + 1})",
-                ActionId = 0,
-                Priority = 100,
-                IconId = 786,
-                IconLabel = $"Sample Action Name ({index + 1})",
-                SourceCharacter = CharacterManager.Instance()->BattleCharas[0], // Use LocalPlayer
-                SourceModule = $"Sample Module ({index + 1})",
-            })
-        );
+        List<WarningInfo> warnings = [
+            .. Enumerable.Range(0, 8)
+                .Select(index => new WarningInfo {
+                    Message = $"NoTankYou Sample ({index + 1})",
+                    ActionId = 0,
+                    Priority = 100,
+                    IconId = 786,
+                    IconLabel = $"Sample Action Name ({index + 1})",
+                    SourceCharacter = CharacterManager.Instance()->BattleCharas[0], // Use LocalPlayer
+                    SourceModule = $"Sample Module ({index + 1})",
+                }),
+        ];
 
         return warnings;
     }

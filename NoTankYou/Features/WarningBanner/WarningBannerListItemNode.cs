@@ -93,6 +93,8 @@ public sealed unsafe class WarningBannerListItemNode : ListItemNode<WarningInfo>
 
         actionIconNode.Size = new Vector2(Height - 4.0f, Height - 4.0f);
         actionIconNode.Position = new Vector2(Width - actionIconNode.Width - 2.0f, 2.0f);
+
+        Origin = Size / 2.0f;
     }
 
     protected override void SetNodeData(WarningInfo itemData) {

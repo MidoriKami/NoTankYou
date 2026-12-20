@@ -13,7 +13,7 @@ public class WarningBannerConfig : Savable {
 
     public Vector2 Position = new(500.0f, 500.0f);
     public float Scale = 1.0f;
-    public Vector2 Size = new(300.0f, 200.0f);
+    public int Width = 440;
 
     public bool ShowWarningShield = true;
     public bool ShowWarningText = true;
@@ -26,7 +26,6 @@ public class WarningBannerConfig : Savable {
     public List<string> DisabledModules = [];
 
     [JsonIgnore] public bool EnableMoving;
-    [JsonIgnore] public bool EnableResizing;
 
     protected override string FileExtension => ".config.json";
 }

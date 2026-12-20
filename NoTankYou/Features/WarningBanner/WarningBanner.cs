@@ -42,8 +42,6 @@ public class WarningBanner : FeatureBase {
 
         await IFramework.Get().Run(() => {
             controller.AddNode(new WarningBannerOverlayNode {
-                Position = Config.Position,
-                Size = Config.Size,
                 Config = Config,
             });
         });

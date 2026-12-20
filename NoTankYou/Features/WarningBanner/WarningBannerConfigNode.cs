@@ -33,10 +33,10 @@ public class WarningBannerConfigNode : ResNode {
                 module.Config.EnableMoving = newValue;
                 module.Config.MarkDirty();
             })
-            .CheckboxRow("Enable Resizing", module.Config.EnableResizing, newValue => {
-                module.Config.EnableResizing = newValue;
+            .IntSliderRow("Width", module.Config.Width, 200, 1000, newValue => {
+                module.Config.Width = newValue;
                 module.Config.MarkDirty();
-            })
+            }, configureSlider: slider => slider.Step = 5)
             .FloatSliderRow("Scale", module.Config.Scale, 0.5f, 3.0f, newValue => {
                 module.Config.Scale = newValue;
                 module.Config.MarkDirty();
