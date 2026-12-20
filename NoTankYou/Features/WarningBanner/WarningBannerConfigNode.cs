@@ -10,6 +10,8 @@ namespace NoTankYou.Features.WarningBanner;
 public class WarningBannerConfigNode : ResNode {
     private readonly ScrollingNode<VerticalListNode> listNode;
     private readonly VerticalListNode contentNode;
+    private CheckboxNode sampleModeCheckboxNode = null!;
+    private bool sampleModeWasEnabledBeforeMoving;
 
     public WarningBannerConfigNode(WarningBanner module) {
         var contentBuilder = new NodeBuilder<VerticalListNode>();
@@ -21,7 +23,7 @@ public class WarningBannerConfigNode : ResNode {
                 module.Config.SoloMode = newValue;
                 module.Config.MarkDirty();
             })
-            .CheckboxRow("Sample Mode", System.WarningController.SampleModeEnabled, newValue => System.WarningController.ToggleSampleMode(newValue))
+            .CheckboxRow("Sample Mode", System.WarningController.SampleModeEnabled, newValue => System.WarningController.ToggleSampleMode(newValue), out sampleModeCheckboxNode)
             .ComboRow("Display Mode", module.Config.DisplayMode, newValue => {
                 module.Config.DisplayMode = newValue;
                 module.Config.MarkDirty();
@@ -31,6 +33,15 @@ public class WarningBannerConfigNode : ResNode {
             .Separator()
             .CheckboxRow("Enable Moving", module.Config.EnableMoving, newValue => {
                 module.Config.EnableMoving = newValue;
+                if (newValue) {
+                    sampleModeWasEnabledBeforeMoving = System.WarningController.SampleModeEnabled;
+                    System.WarningController.ToggleSampleMode(true);
+                    sampleModeCheckboxNode.SetValueSilent(true);
+                }
+                else if (!sampleModeWasEnabledBeforeMoving) {
+                    System.WarningController.ToggleSampleMode(false);
+                    sampleModeCheckboxNode.SetValueSilent(false);
+                }
                 module.Config.MarkDirty();
             })
             .IntSliderRow("Width", module.Config.Width, 200, 1000, newValue => {
