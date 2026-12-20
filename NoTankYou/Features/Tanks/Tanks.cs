@@ -1,12 +1,11 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Group;
 using FFXIVClientStructs.Interop;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Nodes;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Controls.Builders;
 using Lumina.Excel.Sheets;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
@@ -68,24 +67,16 @@ public class Tanks : Module<TanksConfig> {
         _ => throw new ArgumentOutOfRangeException(nameof(classJob), classJob, null),
     };
 
-    protected override ICollection<NodeBase> ModuleConfigNodes => [
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Disable in Alliance Raids",
-            IsChecked = ModuleConfig.DisableInAlliance,
-            OnClick = newValue => {
-                ModuleConfig.DisableInAlliance = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Check Alliance Tanks",
-            IsChecked = ModuleConfig.CheckAllianceTanks,
-            OnClick = newValue => {
-                ModuleConfig.CheckAllianceTanks = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-    ];
+    protected override void BuildModuleConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("Module Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .CheckboxRow("Disable in Alliance Raids", ModuleConfig.DisableInAlliance, newValue => {
+            ModuleConfig.DisableInAlliance = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Check Alliance Tanks", ModuleConfig.CheckAllianceTanks, newValue => {
+            ModuleConfig.CheckAllianceTanks = newValue;
+            ModuleConfig.MarkDirty();
+        });
 }

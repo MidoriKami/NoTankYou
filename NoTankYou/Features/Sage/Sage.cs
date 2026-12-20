@@ -1,8 +1,7 @@
-﻿using System.Collections.Generic;
-using FFXIVClientStructs.FFXIV.Client.Game.Character;
+﻿using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Group;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Nodes;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Controls.Builders;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
@@ -36,15 +35,12 @@ public class Sage : Module<SageConfig> {
         }
     }
 
-    protected override ICollection<NodeBase> ModuleConfigNodes => [
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Disable While Solo",
-            IsChecked = ModuleConfig.DisableWhileSolo,
-            OnClick = newValue => {
-                ModuleConfig.DisableWhileSolo = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-    ];
+    protected override void BuildModuleConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("Module Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .CheckboxRow("Disable While Solo", ModuleConfig.DisableWhileSolo, newValue => {
+            ModuleConfig.DisableWhileSolo = newValue;
+            ModuleConfig.MarkDirty();
+        });
 }

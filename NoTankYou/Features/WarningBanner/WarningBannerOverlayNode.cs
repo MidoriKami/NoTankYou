@@ -1,11 +1,11 @@
 ﻿using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Enums;
-using KamiToolKit.Nodes;
-using KamiToolKit.Timelines;
-using KamiToolKit.UiOverlay;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Primitives;
+using KamiToolKit.Services.Timelines;
+using KamiToolKit.UI.Overlays.UiOverlay;
+using KamiToolKit.UI.Nodes.Layout;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
@@ -21,11 +21,11 @@ public unsafe class WarningBannerOverlayNode : OverlayNode {
     public WarningBannerOverlayNode() {
         bannerListNode = new ListNode<WarningInfo, WarningBannerListItemNode> {
             ItemSpacing = 8.0f,
-            OptionsList = [],
+            Options = [],
             ScrollBarNode = {
                 IsVisible = false,
             },
-            ShowNoResultsPlaceholder = false,
+            ShowPlaceholderString = false,
         };
         bannerListNode.AttachNode(this);
         bannerListNode.RemoveNodeFlags(NodeFlags.HasCollision);
@@ -63,15 +63,15 @@ public unsafe class WarningBannerOverlayNode : OverlayNode {
 
         switch (Config.DisplayMode) {
             case BannerDisplayMode.TopPriority when filteredWarning.Count is not 0:
-                bannerListNode.OptionsList = [filteredWarning.First()];
+                bannerListNode.Options = [filteredWarning.First()];
                 break;
 
             case BannerDisplayMode.TopPriority when filteredWarning.Count is 0:
-                bannerListNode.OptionsList = [];
+                bannerListNode.Options = [];
                 break;
 
             case BannerDisplayMode.List:
-                bannerListNode.OptionsList = filteredWarning;
+                bannerListNode.Options = filteredWarning;
                 break;
         }
 

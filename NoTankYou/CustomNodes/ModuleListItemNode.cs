@@ -1,26 +1,24 @@
 ﻿using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
-using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Interfaces;
-using KamiToolKit.Nodes;
+using KamiToolKit.Core.Interfaces;
+using KamiToolKit.UI.Nodes;
+using KamiToolKit.UI.Nodes.Components;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
 namespace NoTankYou.CustomNodes;
 
-public class ModuleTreeListItemNode : TreeListItemNode<LoadedModule>, ITreeListItemNode {
+public class ModuleListItemNode : ListItemNode<LoadedModule>, IListItemNode {
 
     public static float ItemHeight => 32.0f;
 
-    protected override unsafe void SetNodeData(LoadedModule itemData) {
+    protected override void SetNodeData(LoadedModule itemData) {
         labelTextNode.String = itemData.FeatureBase.Name;
 
-        checkboxNode.OnClick = null;
         checkboxNode.IsEnabled = itemData.State is not LoadedState.Errored;
-        checkboxNode.IsChecked = itemData.State is LoadedState.Enabled;
-        checkboxNode.OnClick = shouldEnable => Task.Run(() => ToggleModification(shouldEnable));
+        checkboxNode.SetValueSilent(itemData.State is LoadedState.Enabled);
 
         if (itemData.FeatureBase.ModuleInfo.IconId is 0) {
             iconImageNode.IsVisible = false;
@@ -28,18 +26,11 @@ public class ModuleTreeListItemNode : TreeListItemNode<LoadedModule>, ITreeListI
         else {
             iconImageNode.IconId = itemData.FeatureBase.ModuleInfo.IconId;
         }
-
-        var parentAddon = RaptureAtkUnitManager.Instance()->GetAddonByNode(this);
-        if (parentAddon is not null) {
-            parentAddon->UpdateCollisionNodeList(false);
-        }
-
-        checkboxNode.IsChecked = itemData.State is LoadedState.Enabled;
     }
 
-    public ModuleTreeListItemNode() {
+    public ModuleListItemNode() {
         checkboxNode = new CheckboxNode {
-            OnClick = newState => Task.Run(() => ToggleModification(newState)),
+            OnChecked = newState => Task.Run(() => ToggleModification(newState)),
         };
         checkboxNode.AttachNode(this);
 
@@ -82,14 +73,8 @@ public class ModuleTreeListItemNode : TreeListItemNode<LoadedModule>, ITreeListI
             await ModuleManager.TryDisableModification(ItemData);
         }
 
-        unsafe {
-            var parentAddon = RaptureAtkUnitManager.Instance()->GetAddonByNode(this);
-            if (parentAddon is not null) {
-                parentAddon->UpdateCollisionNodeList(false);
-            }
-
-            checkboxNode.IsChecked = ItemData.State is LoadedState.Enabled;
-        }
+        UpdateParentCollision();
+        checkboxNode.SetValueSilent(ItemData.State is LoadedState.Enabled);
 
         await IFramework.Get().Run(() => OnClick?.Invoke(this));
     }

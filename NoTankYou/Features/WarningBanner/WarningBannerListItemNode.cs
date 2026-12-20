@@ -2,9 +2,9 @@
 using System.Numerics;
 using Dalamud.Interface;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Interfaces;
-using KamiToolKit.Nodes;
-using KamiToolKit.Timelines;
+using KamiToolKit.Core.Interfaces;
+using KamiToolKit.Services.Timelines;
+using KamiToolKit.UI.Nodes;
 using NoTankYou.Classes;
 
 namespace NoTankYou.Features.WarningBanner;

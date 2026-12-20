@@ -16,4 +16,8 @@
 	<ItemGroup>
 	  <ProjectReference Include="..\KamiToolKit\KamiToolKit.csproj" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <Compile Remove="CustomNodes\LayoutNodeBuilder.cs" />
+	</ItemGroup>
 </Project>

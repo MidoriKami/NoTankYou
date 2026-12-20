@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Dalamud.Game.ClientState.Conditions;
@@ -12,10 +11,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.Interop;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Enums;
-using KamiToolKit.Nodes;
-using NoTankYou.CustomNodes;
+using KamiToolKit.Controls.Builders;
 using Action = Lumina.Excel.Sheets.Action;
 
 namespace NoTankYou.Classes;
@@ -160,142 +156,54 @@ public abstract class ModuleBase : FeatureBase {
     private static bool HasDisallowedCondition()
         => ICondition.Get().Any(ConditionFlag.Jumping61, ConditionFlag.Transformed, ConditionFlag.InThisState89);
 
-    public sealed override NodeBase DisplayNode => new ScrollingNode<VerticalListNode> {
-        ContentNode = {
-            FitWidth = true,
-            FitContents = true,
-            ItemSpacing = 2.0f,
-            InitialNodes = [
-                ..ConfigNodes,
-                ..GetModuleSpecificEntries(),
-            ],
-        },
-    };
+    internal void BuildConfigurationUi(NodeBuilder builder) => builder
+        .BuildAction(BuildConfigUi)
+        .BuildAction(BuildModuleConfigUi);
 
-    protected virtual ICollection<NodeBase> ConfigNodes => [
-        new CategoryHeaderNode {
-            String = "General Settings",
-            Alignment = AlignmentType.Bottom,
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Wait for Duty Start",
-            IsChecked = ConfigBase.WaitForDutyStart,
-            OnClick = newValue => {
-                ConfigBase.WaitForDutyStart = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Show in Duties Only",
-            IsChecked = ConfigBase.DutiesOnly,
-            OnClick = newValue => {
-                ConfigBase.DutiesOnly = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Disable in Sanctuaries",
-            IsChecked = ConfigBase.DisableInSanctuary,
-            OnClick = newValue => {
-                ConfigBase.DisableInSanctuary = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Only Check Self",
-            IsChecked = ConfigBase.SoloMode,
-            OnClick = newValue => {
-                ConfigBase.SoloMode = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Exclude Non-Party Members",
-            IsChecked = ConfigBase.PartyMembersOnly,
-            OnClick = newValue => {
-                ConfigBase.PartyMembersOnly = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Enable Warning Auto-Suppression",
-            TextTooltip = "After the specified amount of time has elapsed, automatically suppresses warnings for players.",
-            IsChecked = ConfigBase.AutoSuppress,
-            OnClick = newValue => {
-                ConfigBase.AutoSuppress = newValue;
-                ConfigBase.MarkDirty();
-            },
-        },
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Auto-Suppression Time (s)",
-                },
-                new NumericInputNode {
-                    Value = ConfigBase.AutoSuppressTime,
-                    OnValueUpdate = newValue => {
-                        newValue = Math.Clamp(newValue, 5, 600);
-                        ConfigBase.AutoSuppressTime = newValue;
-                        ConfigBase.MarkDirty();
-                    },
-                },
-            ],
-        },
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Priority",
-                },
-                new NumericInputNode {
-                    Min = -64,
-                    Max = 64,
-                    Value = ConfigBase.Priority,
-                    OnValueUpdate = newValue => {
-                        ConfigBase.Priority = newValue;
-                        ConfigBase.MarkDirty();
-                    },
-                },
-            ],
-        },
-        new TextInputNode {
-            Height = 32.0f,
-            PlaceholderString = "Custom Warning Text",
-            String = ConfigBase.CustomWarningText,
-            OnInputReceived = newString => {
-                ConfigBase.CustomWarningText = newString.ToString();
-                ConfigBase.MarkDirty();
-            },
-        },
-    ];
+    protected virtual void BuildConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("General Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .CheckboxRow("Wait for Duty Start", ConfigBase.WaitForDutyStart, newValue => {
+            ConfigBase.WaitForDutyStart = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .CheckboxRow("Show in Duties Only", ConfigBase.DutiesOnly, newValue => {
+            ConfigBase.DutiesOnly = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .CheckboxRow("Disable in Sanctuaries", ConfigBase.DisableInSanctuary, newValue => {
+            ConfigBase.DisableInSanctuary = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .CheckboxRow("Only Check Self", ConfigBase.SoloMode, newValue => {
+            ConfigBase.SoloMode = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .CheckboxRow("Exclude Non-Party Members", ConfigBase.PartyMembersOnly, newValue => {
+            ConfigBase.PartyMembersOnly = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .CheckboxRow("Enable Warning Auto-Suppression", ConfigBase.AutoSuppress, newValue => {
+            ConfigBase.AutoSuppress = newValue;
+            ConfigBase.MarkDirty();
+        }, configureCheckbox: checkbox => {
+            checkbox.TextTooltip = "After the specified amount of time has elapsed, automatically suppresses warnings for players.";
+        })
+        .InputIntRow("Auto-Suppression Time (s)", ConfigBase.AutoSuppressTime, 5, 600, newValue => {
+            ConfigBase.AutoSuppressTime = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .InputIntRow("Priority", ConfigBase.Priority, -64, 64, newValue => {
+            ConfigBase.Priority = newValue;
+            ConfigBase.MarkDirty();
+        })
+        .InputTextRow("Custom Warning Text", newString => {
+            ConfigBase.CustomWarningText = newString.ToString();
+            ConfigBase.MarkDirty();
+        }, ConfigBase.CustomWarningText, configureInput: input => {
+            input.PlaceholderString = "Custom Warning Text";
+        });
 
-    protected virtual ICollection<NodeBase> ModuleConfigNodes => [];
-
-    private ICollection<NodeBase> GetModuleSpecificEntries() {
-        var configEntries = ModuleConfigNodes;
-        if (configEntries.Count is not 0) {
-            return [
-                new CategoryHeaderNode {
-                    String = "Module Settings",
-                    Alignment = AlignmentType.Bottom,
-                },
-                ..configEntries,
-            ];
-        }
-
-        return [];
-    }
+    protected virtual void BuildModuleConfigUi(NodeBuilder builder) { }
 }

@@ -1,12 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
 using Dalamud.Game.ClientState.JobGauge.Types;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Enums;
-using KamiToolKit.Nodes;
+using KamiToolKit.Controls.Builders;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
@@ -60,34 +57,16 @@ public class Monk : Module<MonkConfig> {
         }
     }
 
-    protected override ICollection<NodeBase> ModuleConfigNodes => [
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Warning Delay Time (s)",
-                },
-                new NumericInputNode {
-                    Min = 0,
-                    Value = ModuleConfig.WarningDelay,
-                    OnValueUpdate = newValue => {
-                        ModuleConfig.WarningDelay = newValue;
-                        ModuleConfig.MarkDirty();
-                    },
-                },
-            ],
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Formless Fist Warning",
-            IsChecked = ModuleConfig.FormlessFist,
-            OnClick = newValue => {
-                ModuleConfig.FormlessFist = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-    ];
+    protected override void BuildModuleConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("Module Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .InputIntRow("Warning Delay Time (s)", ModuleConfig.WarningDelay, 0, int.MaxValue, newValue => {
+            ModuleConfig.WarningDelay = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Formless Fist Warning", ModuleConfig.FormlessFist, newValue => {
+            ModuleConfig.FormlessFist = newValue;
+            ModuleConfig.MarkDirty();
+        });
 }

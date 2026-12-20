@@ -4,10 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Controllers;
-using KamiToolKit.Enums;
-using KamiToolKit.Extensions;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Extensions;
+using KamiToolKit.Services.Controllers;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
@@ -23,8 +22,6 @@ public class PartyList : FeatureBase {
 
     private AddonController<AddonPartyList>? partyListController;
     private readonly List<PartyListMemberNode> partyListNodes = [];
-
-    public override NodeBase DisplayNode => new PartyListConfigNode(this);
 
     public PartyListConfig Config = null!;
 
@@ -49,8 +46,8 @@ public class PartyList : FeatureBase {
         unsafe {
             partyListController = new AddonController<AddonPartyList> {
                 AddonName = "_PartyList",
-                OnSetup = AttachNodes,
-                OnUpdate = OnPartyListUpdate,
+                OnPostSetup = AttachNodes,
+                OnPreUpdate = OnPartyListUpdate,
                 OnFinalize = DetachNodes,
             };
         }

@@ -14,13 +14,13 @@ namespace NoTankYou;
 public sealed class NoTankYouPlugin : IAsyncDalamudPlugin {
     [PluginService] internal static IDalamudPluginInterface PluginInterface { get; set; } = null!;
 
-    public Task LoadAsync(CancellationToken cancellationToken) {
-        KamiToolKitLibrary.Initialize(PluginInterface, "NoTankYou");
+    public async Task LoadAsync(CancellationToken cancellationToken) {
+        await KamiToolKitLibrary.InitializeAsync(PluginInterface, "NoTankYou");
 
         System.ConfigurationWindow = new ModuleBrowserWindow {
             InternalName = "NoTankYouConfig",
             Title = "NoTankYou Configuration",
-            Size = new Vector2(700.0f, 600.0f),
+            Size = new Vector2(800.0f, 690.0f),
         };
 
         ICommandManager.Get().AddHandler(["/notankyou", "/nty"], new CommandInfo(OnCommand) {
@@ -31,7 +31,7 @@ public sealed class NoTankYouPlugin : IAsyncDalamudPlugin {
         System.ModuleManager = new ModuleManager();
 
         if (IClientState.Get().IsLoggedIn) {
-            IFramework.Get().Run(OnLogin, cancellationToken);
+            await IFramework.Get().Run(OnLogin, cancellationToken);
         }
 
         IClientState.Get().Login += OnLogin;
@@ -39,8 +39,6 @@ public sealed class NoTankYouPlugin : IAsyncDalamudPlugin {
 
         PluginInterface.UiBuilder.OpenConfigUi += System.ConfigurationWindow.Toggle;
         PluginInterface.UiBuilder.OpenMainUi += System.ConfigurationWindow.Toggle;
-
-        return Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync() {
@@ -53,7 +51,7 @@ public sealed class NoTankYouPlugin : IAsyncDalamudPlugin {
         await System.ConfigurationWindow.DisposeAsync();
         await System.ModuleManager.DisposeAsync();
 
-        await IFramework.Get().Run(KamiToolKitLibrary.Dispose);
+        await KamiToolKitLibrary.DisposeAsync();
     }
 
     private static void OnCommand(string command, string arguments) {

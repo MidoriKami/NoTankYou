@@ -1,8 +1,8 @@
 ﻿using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Nodes;
-using KamiToolKit.Timelines;
+using KamiToolKit.Services.Timelines;
+using KamiToolKit.UI.Nodes;
 using NoTankYou.Classes;
 using NoTankYou.CustomNodes;
 

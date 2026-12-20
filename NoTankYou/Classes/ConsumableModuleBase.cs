@@ -3,11 +3,8 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Enums;
-using KamiToolKit.Nodes;
+using KamiToolKit.Controls.Builders;
 using Lumina.Excel.Sheets;
-using NoTankYou.CustomNodes;
 
 namespace NoTankYou.Classes;
 
@@ -58,94 +55,46 @@ public abstract class ConsumableModuleBase : Module<ConsumableModuleConfig> {
         }
     }
 
-    protected override ICollection<NodeBase> ModuleConfigNodes => [
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Suppress in Combat",
-            IsChecked = ModuleConfig.SuppressInCombat,
-            OnClick = newValue => {
-                ModuleConfig.SuppressInCombat = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Show time Remaining",
-            IsChecked = ModuleConfig.ShowTimeRemaining,
-            OnClick = newValue => {
-                ModuleConfig.ShowTimeRemaining = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Early Warning Time (s)",
-                },
-                new NumericInputNode {
-                    Min = 0,
-                    Value = ModuleConfig.EarlyWarningTime,
-                    OnValueUpdate = newValue => {
-                        ModuleConfig.EarlyWarningTime = newValue;
-                        ModuleConfig.MarkDirty();
-                    },
-                },
-            ],
-        },
-        new CategoryHeaderNode {
-            String = "Duty Type Filters",
-            Alignment = AlignmentType.Bottom,
-            TextTooltip = "Enabling any of these will cause warnings to only appear " +
-                          "while in the selected content types.",
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Savage",
-            IsChecked = ModuleConfig.SavageFilter,
-            OnClick = newValue => {
-                ModuleConfig.SavageFilter = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Ultimate",
-            IsChecked = ModuleConfig.UltimateFilter,
-            OnClick = newValue => {
-                ModuleConfig.UltimateFilter = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Extreme/Unreal",
-            IsChecked = ModuleConfig.ExtremeUnrealFilter,
-            OnClick = newValue => {
-                ModuleConfig.ExtremeUnrealFilter = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Criterion",
-            IsChecked = ModuleConfig.CriterionFilter,
-            OnClick = newValue => {
-                ModuleConfig.CriterionFilter = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Chaotic",
-            IsChecked = ModuleConfig.ChaoticFilter,
-            OnClick = newValue => {
-                ModuleConfig.ChaoticFilter = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-    ];
+    protected override void BuildModuleConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("Module Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .CheckboxRow("Suppress in Combat", ModuleConfig.SuppressInCombat, newValue => {
+            ModuleConfig.SuppressInCombat = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Show time Remaining", ModuleConfig.ShowTimeRemaining, newValue => {
+            ModuleConfig.ShowTimeRemaining = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .InputIntRow("Early Warning Time (s)", ModuleConfig.EarlyWarningTime, 0, int.MaxValue, newValue => {
+            ModuleConfig.EarlyWarningTime = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .Spacer(10.0f)
+        .CategoryLabel("Duty Type Filters", label => {
+            label.AlignmentType = AlignmentType.Bottom;
+            label.TextTooltip = "Enabling any of these will cause warnings to only appear while in the selected content types.";
+        })
+        .Separator()
+        .CheckboxRow("Savage", ModuleConfig.SavageFilter, newValue => {
+            ModuleConfig.SavageFilter = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Ultimate", ModuleConfig.UltimateFilter, newValue => {
+            ModuleConfig.UltimateFilter = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Extreme/Unreal", ModuleConfig.ExtremeUnrealFilter, newValue => {
+            ModuleConfig.ExtremeUnrealFilter = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Criterion", ModuleConfig.CriterionFilter, newValue => {
+            ModuleConfig.CriterionFilter = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .CheckboxRow("Chaotic", ModuleConfig.ChaoticFilter, newValue => {
+            ModuleConfig.ChaoticFilter = newValue;
+            ModuleConfig.MarkDirty();
+        });
 }

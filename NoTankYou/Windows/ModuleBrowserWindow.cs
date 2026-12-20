@@ -1,132 +1,105 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Extensions;
-using KamiToolKit.Nodes;
+using KamiToolKit.Controls.Builders;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Extensions;
+using KamiToolKit.Core.Primitives;
+using KamiToolKit.UI.Nodes.Layout;
 using Lumina.Text.ReadOnly;
 using NoTankYou.Classes;
 using NoTankYou.CustomNodes;
+using NoTankYou.Enums;
 
 namespace NoTankYou.Windows;
 
 public class ModuleBrowserWindow : NativeAddon {
-    private ResNode? optionContainerNode;
-    private TextNode? selectOptionLabelNode;
-    private TreeListNode<LoadedModule, ModuleTreeListItemNode>? treeListNode;
+    private ModuleInfoNode? moduleInfoNode;
+    private ListNode<LoadedModule, ModuleListItemNode>? displayListNode;
+    private ListNode<LoadedModule, ModuleListItemNode>? featuresListNode;
+    private ListNode<LoadedModule, ModuleListItemNode>? otherListNode;
 
-    private Dictionary<LoadedModule, NodeBase>? moduleNodes;
-    private Dictionary<ReadOnlySeString, List<LoadedModule>>? allModuleOptions;
+    private List<LoadedModule>? allModules;
+    private Regex? searchRegex;
 
-    private LayoutListNode? layoutNode;
+    protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> values) {
+        allModules = System.ModuleManager.LoadedModules ?? [];
 
-    protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> _) {
-        moduleNodes = [];
-
-        allModuleOptions = [];
-
-        var modules = System.ModuleManager.LoadedModules ?? [];
-
-        foreach (var moduleGroup in modules.GroupBy(module => module.FeatureBase.ModuleInfo.Type)) {
-            allModuleOptions.TryAdd(moduleGroup.Key.Description, []);
-
-            foreach (var loadedModule in moduleGroup) {
-                allModuleOptions[moduleGroup.Key.Description].Add(loadedModule);
-            }
-        }
-
-        layoutNode = new VerticalListNode {
-            Position = ContentStartPosition,
-            Size = ContentSize,
-            FitWidth = true,
-            InitialNodes = [
-                new SearchInputNode {
-                    Height = 28.0f,
-                    OnInputReceived = OnSearchUpdated,
+        NativeUiBuilder.Create(ContentSize, ContentStartPosition, buildAction => buildAction
+            .Search(OnSearchUpdated)
+            .RatioSplit([0.35f, 0.65f],
+                configure: configureSplitNode => {
+                    configureSplitNode.FitContents = false;
+                    configureSplitNode.LayoutFill = LayoutFill.Both;
                 },
-                new HorizontalListNode {
-                    Height = ContentSize.Y - 28.0f,
-                    FitHeight = true,
-                    ItemSpacing = 10.0f,
-                    InitialNodes = [
-                        treeListNode = new TreeListNode<LoadedModule, ModuleTreeListItemNode> {
-                            Width = ContentSize.X * 3.5f / 10.0f - 5.0f,
-                            ItemSpacing = 2.0f,
-                            Options = allModuleOptions,
-                            OnItemSelected = OnModuleSelected,
-                        },
-                        optionContainerNode = new ResNode {
-                            Width =  ContentSize.X * 6.5f / 10.0f - 5.0f,
-                        },
-                    ],
-                },
-            ],
-        };
-        layoutNode.AttachNode(this);
-
-        selectOptionLabelNode = new TextNode {
-            Size = optionContainerNode.Size,
-            FontSize = 14,
-            String = "Please select an option on the left",
-            AlignmentType = AlignmentType.Center,
-        };
-        selectOptionLabelNode.AttachNode(optionContainerNode);
-
-        foreach (var module in modules) {
-            var displayNode = module.FeatureBase.DisplayNode;
-            displayNode.IsVisible = false;
-            displayNode.Size = optionContainerNode.Size;
-
-            displayNode.AttachNode(optionContainerNode);
-            moduleNodes.TryAdd(module, displayNode);
-        }
+                sectionBuildActions: [
+                    BuildSelectionArea,
+                    BuildInfoArea,
+                ]))
+            .AttachNode(this);
     }
+
+    private void BuildSelectionArea(NodeBuilder leftSplit) => leftSplit
+    .FittedContent(contentBuilder => contentBuilder
+        .TabbedContent(tabBuilder => tabBuilder
+            .AddTab("Features", featuresTab => featuresTab
+                .Spacer(10.0f)
+                .List(GetModules(ModuleType.ClassFeatures), OnModuleSelected, out featuresListNode, configureList => {
+                    configureList.ItemSpacing = 4.0f;
+                    configureList.ShowSeparators = true;
+                }))
+            .AddTab("Other", otherTab => otherTab
+                .Spacer(10.0f)
+                .List(GetModules(ModuleType.OtherFeatures), OnModuleSelected, out otherListNode, configureList => {
+                    configureList.ItemSpacing = 4.0f;
+                    configureList.ShowSeparators = true;
+                }))
+            .AddTab("Display", displayTab => displayTab
+                .Spacer(10.0f)
+                .List(GetModules(ModuleType.WarningDisplays), OnModuleSelected, out displayListNode, configureList => {
+                    configureList.ItemSpacing = 4.0f;
+                    configureList.ShowSeparators = true;
+                }))));
+
+    private void BuildInfoArea(NodeBuilder rightSplit) => rightSplit
+            .AddNode(moduleInfoNode = new ModuleInfoNode());
 
     protected override unsafe void OnFinalize(AtkUnitBase* addon) {
         base.OnFinalize(addon);
 
-        layoutNode = null;
-        treeListNode = null;
-        optionContainerNode = null;
-
-        moduleNodes?.Clear();
-        moduleNodes = null;
+        displayListNode = null;
+        featuresListNode = null;
+        otherListNode = null;
+        moduleInfoNode = null;
+        allModules = null;
+        searchRegex = null;
     }
 
     private void OnSearchUpdated(ReadOnlySeString searchTerm) {
-        var regex = searchTerm.AsRegex();
+        searchRegex = searchTerm.AsRegex();
 
-        Dictionary<ReadOnlySeString, List<LoadedModule>> filteredModules = [];
-
-        foreach (var (header, modules) in allModuleOptions ?? []) {
-            if (modules.Any(module => regex.IsMatch(module.FeatureBase.ModuleInfo.DisplayName))) {
-                filteredModules.Add(header, modules.Where(module => regex.IsMatch(module.FeatureBase.ModuleInfo.DisplayName)).ToList());
-            }
-        }
-
-        treeListNode?.Options = filteredModules;
+        displayListNode?.Options = GetModules(ModuleType.WarningDisplays);
+        featuresListNode?.Options = GetModules(ModuleType.ClassFeatures);
+        otherListNode?.Options = GetModules(ModuleType.OtherFeatures);
     }
 
+    private List<LoadedModule> GetModules(ModuleType type) => [
+        .. (allModules ?? []).Where(module => module.FeatureBase.ModuleInfo.Type == type)
+            .Where(module => searchRegex is null || searchRegex.IsMatch(module.FeatureBase.ModuleInfo.DisplayName)),
+    ];
+
     private void OnModuleSelected(LoadedModule? obj) {
-        foreach (var (_, node) in moduleNodes ?? []) {
-            node.IsVisible = false;
-        }
-
-        selectOptionLabelNode?.IsVisible = obj is null;
-
-        if (obj is not null && (moduleNodes?.TryGetValue(obj, out var moduleNode) ?? false)) {
-            moduleNode.IsVisible = true;
-        }
+        moduleInfoNode?.SetModule(obj);
     }
 
     protected override unsafe void OnUpdate(AtkUnitBase* addon) {
         if (System.ModuleManager.IsUnloading) return;
 
-        foreach (var (_, node) in moduleNodes ?? []) {
-            if (node is UpdatableNode { IsVisible: true } updatableNode) {
-                updatableNode.Update();
-            }
-        }
+        displayListNode?.Update();
+        featuresListNode?.Update();
+        otherListNode?.Update();
+        moduleInfoNode?.Update();
     }
 }

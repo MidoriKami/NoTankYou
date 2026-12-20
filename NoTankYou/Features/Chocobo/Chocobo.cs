@@ -1,15 +1,11 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Enums;
-using KamiToolKit.Nodes;
+using KamiToolKit.Controls.Builders;
 using Lumina.Excel.Sheets;
 using NoTankYou.Classes;
-using NoTankYou.CustomNodes;
 using NoTankYou.Enums;
 
 namespace NoTankYou.Features.Chocobo;
@@ -58,71 +54,31 @@ public class Chocobo : Module<ChocoboConfig> {
         }
     }
 
-    protected override ICollection<NodeBase> ConfigNodes => [
-        new CategoryHeaderNode {
-            String = "General Settings",
-            Alignment = AlignmentType.Bottom,
-        },
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Priority",
-                },
-                new NumericInputNode {
-                    Min = -64,
-                    Max = 64,
-                    Value = ModuleConfig.Priority,
-                    OnValueUpdate = newValue => {
-                        ModuleConfig.Priority = newValue;
-                        ModuleConfig.MarkDirty();
-                    },
-                },
-            ],
-        },
-        new TextInputNode {
-            Height = 32.0f,
-            PlaceholderString = "Custom Warning Text",
-            String = ModuleConfig.CustomWarningText,
-            OnInputReceived = newString => {
-                ModuleConfig.CustomWarningText = newString.ToString();
-                ModuleConfig.MarkDirty();
-            },
-        },
-    ];
+    protected override void BuildConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("General Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .InputIntRow("Priority", ModuleConfig.Priority, -64, 64, newValue => {
+            ModuleConfig.Priority = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .InputTextRow("Custom Warning Text", newString => {
+            ModuleConfig.CustomWarningText = newString.ToString();
+            ModuleConfig.MarkDirty();
+        }, ModuleConfig.CustomWarningText, configureInput: input => {
+            input.PlaceholderString = "Custom Warning Text";
+        });
 
-    protected override ICollection<NodeBase> ModuleConfigNodes => [
-        new CheckboxNode {
-            Height = 32.0f,
-            String = "Disable in Combat",
-            IsChecked = ModuleConfig.DisableInCombat,
-            OnClick = newValue => {
-                ModuleConfig.DisableInCombat = newValue;
-                ModuleConfig.MarkDirty();
-            },
-        },
-        new HorizontalFlexNode {
-            Height = 32.0f,
-            AlignmentFlags = FlexFlags.FitWidth | FlexFlags.FitHeight,
-            InitialNodes = [
-                new TextNode {
-                    FontSize = 14,
-                    AlignmentType = AlignmentType.Left,
-                    String = "Early Warning Time",
-                    TextTooltip = "Set to 0 to disable early warning feature.",
-                },
-                new NumericInputNode {
-                    Min = 0,
-                    Value = ModuleConfig.EarlyWarningTime,
-                    OnValueUpdate = newValue => {
-                        ModuleConfig.EarlyWarningTime = newValue;
-                        ModuleConfig.MarkDirty();
-                    },
-                },
-            ],
-        },
-    ];
+    protected override void BuildModuleConfigUi(NodeBuilder builder) => builder
+        .Spacer(10.0f)
+        .CategoryLabel("Module Settings", label => label.AlignmentType = AlignmentType.Bottom)
+        .Separator()
+        .CheckboxRow("Disable in Combat", ModuleConfig.DisableInCombat, newValue => {
+            ModuleConfig.DisableInCombat = newValue;
+            ModuleConfig.MarkDirty();
+        })
+        .InputIntRow("Early Warning Time", ModuleConfig.EarlyWarningTime, 0, int.MaxValue, newValue => {
+            ModuleConfig.EarlyWarningTime = newValue;
+            ModuleConfig.MarkDirty();
+        }, configureInput: input => input.TextTooltip = "Set to 0 to disable early warning feature.");
 }

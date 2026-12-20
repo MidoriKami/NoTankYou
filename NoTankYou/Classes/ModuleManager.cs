@@ -30,7 +30,11 @@ public class ModuleManager : IAsyncDisposable {
 
         List<Task> loadTasks = [];
 
-        foreach (var module in allModules.OrderBy(module => module.ModuleInfo.Type).ThenBy(module => module.Name)) {
+        var orderedModules = allModules
+            .OrderBy(module => module.ModuleInfo.Type)
+            .ThenBy(module => module.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var module in orderedModules) {
             NoTankYouPlugin.PluginInterface.Inject(module);
 
             var newLoadedModule = new LoadedModule(module, LoadedState.Disabled);
@@ -146,7 +150,6 @@ public class ModuleManager : IAsyncDisposable {
         try {
             IPluginLog.Get().Info($"Disabling {modification.Name}");
             await modification.FeatureBase.Disable();
-            modification.FeatureBase.OpenConfigAction = null;
         }
         catch (Exception e) {
             modification.State = LoadedState.Errored;
