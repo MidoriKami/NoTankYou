@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
-using KamiToolKit.UI.Overlays.UiOverlay;
+using KamiToolKit.Core.Extensions;
 using NoTankYou.Classes;
 using NoTankYou.Enums;
 
@@ -15,9 +15,8 @@ public class WarningBanner : FeatureBase {
         Type = ModuleType.WarningDisplays,
     };
 
-    private OverlayController? overlayController;
-
     public WarningBannerConfig Config = null!;
+    private WarningBannerOverlayNode? overlayNode;
 
     public static WarningBannerConfig? WarningBannerConfig { get; private set; }
 
@@ -36,25 +35,11 @@ public class WarningBanner : FeatureBase {
         return Task.CompletedTask;
     }
 
-    protected override async Task OnFeatureEnable() {
-        var controller = new OverlayController();
-        overlayController = controller;
+    protected override async Task OnFeatureEnable()
+        => await INativeOverlayProvider.Get().AddNodeAsync(() => overlayNode = new WarningBannerOverlayNode { Config = Config }, 4);
 
-        await IFramework.Get().Run(() => {
-            controller.AddNode(new WarningBannerOverlayNode {
-                Config = Config,
-            });
-        });
-
-        await controller.EnableAsync();
-    }
-
-    protected override async Task OnFeatureDisable() {
-        if (overlayController is not null) {
-            await overlayController.DisposeAsync();
-            overlayController = null;
-        }
-    }
+    protected override async Task OnFeatureDisable()
+        => await INativeOverlayProvider.Get().DisposeNodeAsync(overlayNode, 4);
 
     protected override void OnFeatureUpdate() {
         if (Config.SavePending) {

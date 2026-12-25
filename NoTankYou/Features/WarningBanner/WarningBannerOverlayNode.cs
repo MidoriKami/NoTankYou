@@ -1,7 +1,6 @@
 ﻿using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Primitives;
 using KamiToolKit.Services.Timelines;
 using KamiToolKit.UI.Overlays.UiOverlay;
@@ -11,7 +10,6 @@ using NoTankYou.Enums;
 namespace NoTankYou.Features.WarningBanner;
 
 public unsafe class WarningBannerOverlayNode : OverlayNode {
-    public override OverlayLayer OverlayLayer => OverlayLayer.Background;
 
     private readonly VerticalListNode bannerListNode;
     private readonly WarningBannerListItemNode[] bannerNodes;
